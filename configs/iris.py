@@ -1,72 +1,57 @@
-# coding=utf-8
-# Copyright 2020 The Google Research Authors.
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-
-# Lint as: python3
-
 from configs.default_tabular_configs import get_default_configs
 
-
 def get_config():
-  config = get_default_configs()
-  config.data.dataset = "iris"
-  config.data.image_size = 7
+    config = get_default_configs()
 
-  config.training.batch_size = 1000
-  config.eval.batch_size = 1000
+    # Data
+    config.data.dataset = "iris"
+    config.data.image_size = 7  # 4 features + 3 one-hot target
 
-  # training
-  training = config.training
-  training.sde = 'vesde'
-  training.continuous = True
-  training.reduce_mean = True
-  training.n_iters = 100000
-  training.tolerance = 1e-03
-  training.hutchinson_type = "Rademacher"
-  training.retrain_type = "median"
-  
-  # sampling
-  sampling = config.sampling
-  sampling.method = 'ode'
-  sampling.predictor = 'euler_maruyama'
-  sampling.corrector = 'none'
+    # Batching
+    config.training.batch_size = 64
+    config.eval.batch_size = 1000
 
-  # model
-  model = config.model
-  model.layer_type = 'concatsquash'
-  model.name = 'ncsnpp_tabular'
-  model.scale_by_sigma = False
-  model.ema_rate = 0.9999
-  model.activation = 'elu'
+    # Training
+    training = config.training
+    training.sde = 'vesde'
+    training.continuous = True
+    training.reduce_mean = True
+    training.n_iters = 2000        # ↑
+    training.epoch = 50            # ↑
+    training.tolerance = 1e-3
+    training.hutchinson_type = "Rademacher"
+    training.retrain_type = "median"
 
-  model.nf = 8
-  model.hidden_dims = (32, 64, 32)
-  model.conditional = True
-  model.embedding_type = 'fourier'
-  model.fourier_scale = 16
-  model.conv_size = 3
+    # Sampling
+    sampling = config.sampling
+    sampling.method = 'ode'
+    sampling.predictor = 'euler_maruyama'
+    sampling.corrector = 'none'
 
-  model.sigma_min = 0.01
-  model.sigma_max = 10.
+    # Model (smaller = more stable on Iris)
+    model = config.model
+    model.layer_type = 'concatsquash'
+    model.name = 'ncsnpp_tabular'
+    model.scale_by_sigma = False
+    model.ema_rate = 0.9999
+    model.activation = 'elu'
+    model.nf = 8
+    model.hidden_dims = (32, 64, 32)
+    model.conditional = True
+    model.embedding_type = 'fourier'
+    model.fourier_scale = 16
+    model.conv_size = 3
 
-  # test
-  test = config.test
-  test.n_iter = 1
+    # VESDE noise (narrower)
+    model.sigma_min = 0.005
+    model.sigma_max = 1.0
 
-  # optim
-  optim = config.optim
-  optim.lr = 2e-3
+    # Test
+    test = config.test
+    test.n_iter = 1
 
-  
-  return config
+    # Optimizer
+    optim = config.optim
+    optim.lr = 2e-3
+
+    return config
